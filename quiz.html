@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zebra Coffee — Викторина</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #111;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background-image: repeating-linear-gradient(
+        45deg,
+        transparent,
+        transparent 24px,
+        rgba(255,255,255,0.03) 24px,
+        rgba(255,255,255,0.03) 26px
+      );
+    }
+
+    .card {
+      background: #1a1a1a;
+      border: 1px solid #2e2e2e;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 640px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+    }
+
+    .header {
+      background: linear-gradient(135deg, #222 0%, #111 100%);
+      border-bottom: 2px solid #c8a96e;
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .logo {
+      width: 48px;
+      height: 48px;
+      background: #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .logo svg { width: 32px; height: 32px; }
+
+    .header-text h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .header-text p {
+      font-size: 13px;
+      color: #c8a96e;
+      margin-top: 2px;
+    }
+
+    .body { padding: 32px; }
+
+    /* ── START SCREEN ── */
+    .start-screen { text-align: center; }
+
+    .start-screen .coffee-icon {
+      font-size: 64px;
+      display: block;
+      margin-bottom: 16px;
+    }
+
+    .start-screen h2 {
+      font-size: 26px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+
+    .start-screen p {
+      color: #888;
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 32px;
+    }
+
+    .topics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 32px;
+    }
+
+    .topic-tag {
+      background: #2a2a2a;
+      border: 1px solid #3a3a3a;
+      color: #c8a96e;
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 20px;
+    }
+
+    /* ── PROGRESS ── */
+    .progress-area {
+      margin-bottom: 24px;
+      display: none;
+    }
+
+    .progress-area.visible { display: block; }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+
+    .progress-meta span:last-child { color: #c8a96e; }
+
+    .progress-bar-bg {
+      height: 6px;
+      background: #2a2a2a;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #c8a96e, #e8c97e);
+      border-radius: 3px;
+      transition: width 0.4s ease;
+    }
+
+    /* ── QUESTION ── */
+    .question-screen { display: none; }
+    .question-screen.visible { display: block; }
+
+    .drink-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #2a2a2a;
+      border: 1px solid #3a3a3a;
+      color: #c8a96e;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+    }
+
+    .question-text {
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.4;
+      margin-bottom: 24px;
+    }
+
+    .options { display: flex; flex-direction: column; gap: 10px; }
+
+    .option {
+      background: #222;
+      border: 2px solid #333;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 15px;
+      color: #ccc;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .option:hover:not(.disabled) {
+      border-color: #c8a96e;
+      color: #fff;
+      background: #252525;
+    }
+
+    .option .option-letter {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #2a2a2a;
+      border: 1px solid #444;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .option.correct {
+      border-color: #4caf50;
+      background: rgba(76, 175, 80, 0.1);
+      color: #a5d6a7;
+    }
+
+    .option.correct .option-letter {
+      background: #4caf50;
+      border-color: #4caf50;
+      color: #fff;
+    }
+
+    .option.wrong {
+      border-color: #f44336;
+      background: rgba(244, 67, 54, 0.1);
+      color: #ef9a9a;
+    }
+
+    .option.wrong .option-letter {
+      background: #f44336;
+      border-color: #f44336;
+      color: #fff;
+    }
+
+    .option.disabled { cursor: default; }
+
+    .feedback {
+      margin-top: 16px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .feedback.correct-fb {
+      background: rgba(76, 175, 80, 0.12);
+      border: 1px solid rgba(76, 175, 80, 0.3);
+      color: #a5d6a7;
+      display: block;
+    }
+
+    .feedback.wrong-fb {
+      background: rgba(244, 67, 54, 0.12);
+      border: 1px solid rgba(244, 67, 54, 0.3);
+      color: #ef9a9a;
+      display: block;
+    }
+
+    /* ── RESULT SCREEN ── */
+    .result-screen { display: none; text-align: center; }
+    .result-screen.visible { display: block; }
+
+    .result-emoji { font-size: 64px; margin-bottom: 16px; display: block; }
+
+    .result-screen h2 {
+      font-size: 28px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .result-screen .subtitle {
+      font-size: 15px;
+      color: #888;
+      margin-bottom: 24px;
+    }
+
+    .score-circle {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: conic-gradient(#c8a96e var(--pct), #2a2a2a 0);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 24px;
+      position: relative;
+    }
+
+    .score-circle::after {
+      content: '';
+      position: absolute;
+      inset: 10px;
+      background: #1a1a1a;
+      border-radius: 50%;
+    }
+
+    .score-number {
+      position: relative;
+      z-index: 1;
+      font-size: 26px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .result-breakdown {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .breakdown-item {
+      background: #222;
+      border: 1px solid #2e2e2e;
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .breakdown-item .val {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .breakdown-item .lbl { font-size: 12px; color: #666; }
+
+    .breakdown-item.good .val { color: #4caf50; }
+    .breakdown-item.bad .val { color: #f44336; }
+
+    /* ── BUTTON ── */
+    .btn {
+      background: linear-gradient(135deg, #c8a96e, #b8913a);
+      color: #111;
+      font-size: 16px;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      padding: 15px 32px;
+      cursor: pointer;
+      width: 100%;
+      letter-spacing: 0.03em;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn:hover { opacity: 0.9; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-next {
+      margin-top: 20px;
+      display: none;
+    }
+
+    .btn-next.visible { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-in { animation: fadeIn 0.3s ease; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="16" fill="#111"/>
+        <path d="M8 10 Q16 6 24 10 Q16 14 8 10Z" fill="#fff"/>
+        <path d="M8 16 Q16 12 24 16 Q16 20 8 16Z" fill="#fff"/>
+        <path d="M8 22 Q16 18 24 22 Q16 26 8 22Z" fill="#fff"/>
+      </svg>
+    </div>
+    <div class="header-text">
+      <h1>Zebra Coffee</h1>
+      <p>Викторина по тех. картам</p>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="progress-area" id="progressArea">
+      <div class="progress-meta">
+        <span id="progressLabel">Вопрос 1 из 15</span>
+        <span id="scoreLabel">Счёт: 0</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- START -->
+    <div class="start-screen" id="startScreen">
+      <span class="coffee-icon">☕</span>
+      <h2>Знаешь тех. карты?</h2>
+      <p>38 вопросов по напиткам Zebra Coffee — только объёмы и граммы ингредиентов.</p>
+      <div class="topics">
+        <span class="topic-tag">Американо</span>
+        <span class="topic-tag">Капучино</span>
+        <span class="topic-tag">Латте</span>
+        <span class="topic-tag">Флэт Уайт</span>
+        <span class="topic-tag">Раф / Раф Классический</span>
+        <span class="topic-tag">Мокачино</span>
+        <span class="topic-tag">Ice Latte</span>
+        <span class="topic-tag">Cold Brew</span>
+        <span class="topic-tag">Nitro Coffee</span>
+        <span class="topic-tag">Лимонады</span>
+        <span class="topic-tag">Qazaq Tea</span>
+        <span class="topic-tag">Матча</span>
+      </div>
+      <button class="btn" onclick="startQuiz()">Начать викторину</button>
+    </div>
+
+    <!-- QUESTION -->
+    <div class="question-screen" id="questionScreen">
+      <div class="drink-badge" id="drinkBadge">☕ Напиток</div>
+      <div class="question-text" id="questionText"></div>
+      <div class="options" id="optionsList"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="btn btn-next" id="nextBtn" onclick="nextQuestion()">Следующий вопрос →</button>
+    </div>
+
+    <!-- RESULT -->
+    <div class="result-screen" id="resultScreen">
+      <span class="result-emoji" id="resultEmoji">🏆</span>
+      <h2 id="resultTitle">Отличная работа!</h2>
+      <p class="subtitle" id="resultSubtitle">Результат викторины</p>
+      <div class="score-circle" id="scoreCircle">
+        <span class="score-number" id="scoreNumber">0/15</span>
+      </div>
+      <div class="result-breakdown">
+        <div class="breakdown-item good">
+          <div class="val" id="correctCount">0</div>
+          <div class="lbl">Правильных</div>
+        </div>
+        <div class="breakdown-item bad">
+          <div class="val" id="wrongCount">0</div>
+          <div class="lbl">Ошибок</div>
+        </div>
+      </div>
+      <button class="btn" onclick="restartQuiz()">Пройти ещё раз</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  // ── АМЕРИКАНО ──
+  {
+    drink: '☕ Американо',
+    q: 'Американо 250мл: сколько горячей воды?',
+    options: ['120мл', '150мл', '180мл', '200мл'],
+    correct: 1,
+    explanation: 'Американо 250мл: 30мл эспрессо + 150мл горячей воды.'
+  },
+  {
+    drink: '☕ Американо',
+    q: 'Американо 360мл: сколько мл эспрессо?',
+    options: ['30мл', '45мл', '60мл', '90мл'],
+    correct: 2,
+    explanation: 'Американо 360мл: 60мл эспрессо + 280мл горячей воды.'
+  },
+  {
+    drink: '☕ Американо',
+    q: 'Американо 480мл: сколько горячей воды?',
+    options: ['280мл', '300мл', '340мл', '360мл'],
+    correct: 3,
+    explanation: 'Американо 480мл: 90мл эспрессо + 360мл горячей воды.'
+  },
+  // ── КАПУЧИНО ──
+  {
+    drink: '🥛 Капучино',
+    q: 'Капучино 250мл: сколько молока 3,2%?',
+    options: ['120мл', '150мл', '170мл', '200мл'],
+    correct: 1,
+    explanation: 'Капучино 250мл: 30мл эспрессо + 150мл молока 3,2%.'
+  },
+  {
+    drink: '🥛 Капучино',
+    q: 'Капучино 360мл: сколько молока 3,2%?',
+    options: ['200мл', '220мл', '250мл', '280мл'],
+    correct: 2,
+    explanation: 'Капучино 360мл: 60мл эспрессо + 250мл молока 3,2%.'
+  },
+  {
+    drink: '🥛 Капучино',
+    q: 'Капучино 480мл: сколько эспрессо?',
+    options: ['30мл', '60мл', '90мл', '120мл'],
+    correct: 2,
+    explanation: 'Капучино 480мл: 90мл эспрессо + 300мл молока 3,2%.'
+  },
+  // ── ЛАТТЕ ──
+  {
+    drink: '🍶 Латте',
+    q: 'Латте 250мл: сколько молока 3,2%?',
+    options: ['150мл', '160мл', '170мл', '180мл'],
+    correct: 3,
+    explanation: 'Латте 250мл: 30мл эспрессо + 180мл молока 3,2%.'
+  },
+  {
+    drink: '🍶 Латте',
+    q: 'Латте 360мл: сколько мл эспрессо?',
+    options: ['30мл', '45мл', '60мл', '90мл'],
+    correct: 0,
+    explanation: 'Латте 360мл: 30мл эспрессо + 280мл молока 3,2%.'
+  },
+  {
+    drink: '🍶 Латте',
+    q: 'Латте 480мл: сколько молока 3,2%?',
+    options: ['280мл', '300мл', '330мл', '360мл'],
+    correct: 2,
+    explanation: 'Латте 480мл: 60мл эспрессо + 330мл молока 3,2%.'
+  },
+  // ── РАФ КЛАССИЧЕСКИЙ ──
+  {
+    drink: '✨ Раф Классический',
+    q: 'Раф Классический 250мл: сколько молока?',
+    options: ['150мл', '160мл', '170мл', '180мл'],
+    correct: 2,
+    explanation: 'Раф Классический 250мл: 30мл эспрессо + 170мл молока + 10г эссенции.'
+  },
+  {
+    drink: '✨ Раф Классический',
+    q: 'Раф Классический 250мл: сколько эссенции?',
+    options: ['5г', '10г', '15г', '20г'],
+    correct: 1,
+    explanation: 'Раф Классический 250мл: 10г эссенции Раф классический.'
+  },
+  {
+    drink: '✨ Раф Классический',
+    q: 'Раф Классический 360мл: сколько молока?',
+    options: ['200мл', '230мл', '260мл', '280мл'],
+    correct: 2,
+    explanation: 'Раф Классический 360мл: 30мл эспрессо + 260мл молока + 20г эссенции.'
+  },
+  {
+    drink: '✨ Раф Классический',
+    q: 'Раф Классический 480мл: сколько эссенции?',
+    options: ['15г', '20г', '25г', '30г'],
+    correct: 3,
+    explanation: 'Раф Классический 480мл: 60мл эспрессо + 300мл молока + 30г эссенции.'
+  },
+  // ── РАФ ──
+  {
+    drink: '✨ Раф',
+    q: 'Раф 250мл: сколько сливок?',
+    options: ['150мл', '160мл', '170мл', '180мл'],
+    correct: 3,
+    explanation: 'Раф 250мл: 30мл эспрессо + 180мл сливок + 10мл сиропа на выбор.'
+  },
+  {
+    drink: '✨ Раф',
+    q: 'Раф 360мл: сколько сиропа на выбор?',
+    options: ['10мл', '15мл', '20мл', '30мл'],
+    correct: 2,
+    explanation: 'Раф 360мл: 30мл эспрессо + 280мл сливок + 20мл сиропа на выбор.'
+  },
+  {
+    drink: '✨ Раф',
+    q: 'Раф 480мл: сколько сливок?',
+    options: ['280мл', '300мл', '330мл', '360мл'],
+    correct: 2,
+    explanation: 'Раф 480мл: 60мл эспрессо + 330мл сливок + 30мл сиропа на выбор.'
+  },
+  // ── МОКАЧИНО ──
+  {
+    drink: '🍫 Мокачино',
+    q: 'Мокачино 250мл: сколько топпинга шоколад?',
+    options: ['5мл', '10мл', '15мл', '20мл'],
+    correct: 1,
+    explanation: 'Мокачино 250мл: 30мл эспрессо + 160мл молока 3,2% + 10мл топпинга шоколад.'
+  },
+  {
+    drink: '🍫 Мокачино',
+    q: 'Мокачино 360мл: сколько молока 3,2%?',
+    options: ['160мл', '200мл', '250мл', '280мл'],
+    correct: 2,
+    explanation: 'Мокачино 360мл: 30мл эспрессо + 250мл молока 3,2% + 20мл топпинга.'
+  },
+  {
+    drink: '🍫 Мокачино',
+    q: 'Мокачино 480мл: сколько мл эспрессо?',
+    options: ['30мл', '45мл', '60мл', '90мл'],
+    correct: 2,
+    explanation: 'Мокачино 480мл: 60мл эспрессо + 300мл молока 3,2% + 30мл топпинга.'
+  },
+  // ── ФЛЭТ УАЙТ ──
+  {
+    drink: '⬛ Флэт Уайт',
+    q: 'Флэт Уайт 250мл: сколько мл эспрессо?',
+    options: ['30мл', '45мл', '60мл', '90мл'],
+    correct: 2,
+    explanation: 'Флэт Уайт 250мл: 60мл эспрессо + 180мл молока 3,2%.'
+  },
+  {
+    drink: '⬛ Флэт Уайт',
+    q: 'Флэт Уайт 250мл: сколько молока 3,2%?',
+    options: ['150мл', '160мл', '170мл', '180мл'],
+    correct: 3,
+    explanation: 'Флэт Уайт 250мл: 60мл эспрессо + 180мл молока 3,2%.'
+  },
+  // ── SPECIALTY ──
+  {
+    drink: '🍊 Бамбл Кофе',
+    q: 'Бамбл Кофе 350мл: сколько апельсинового сока?',
+    options: ['120г', '150г', '180г', '200г'],
+    correct: 2,
+    explanation: 'Бамбл Кофе 350мл: 30мл эспрессо + 10г карамельного сиропа + 180г апельсинового сока + 130г льда.'
+  },
+  {
+    drink: '🍋 Эспрессо Тоник',
+    q: 'Эспрессо Тоник 350мл: сколько Schweppes?',
+    options: ['120г', '150г', '180г', '200г'],
+    correct: 2,
+    explanation: 'Эспрессо Тоник 350мл: 30мл эспрессо + 180г Schweppes + 130г льда.'
+  },
+  {
+    drink: '☕ Какао',
+    q: 'Какао 360мл: сколько молока 3,2%?',
+    options: ['200мл', '250мл', '280мл', '300мл'],
+    correct: 2,
+    explanation: 'Какао 360мл: 15г какао + 280мл молока 3,2% + 1 сахарный стик.'
+  },
+  {
+    drink: '🫧 Turan Coffee',
+    q: 'Turan Coffee (Раф с Тары) 360мл: сколько сырной пенки?',
+    options: ['30г', '40г', '50г', '60г'],
+    correct: 3,
+    explanation: 'Turan Coffee 360мл: 30мл эспрессо + 220мл молока + 15г эссенции Тары + 60г сырной пенки.'
+  },
+  // ── QAZAQ TEA ──
+  {
+    drink: '🍵 Qazaq Tea',
+    q: 'Qazaq Tea 360мл: сколько кипятка?',
+    options: ['200мл', '250мл', '275мл', '300мл'],
+    correct: 2,
+    explanation: 'Qazaq Tea 360мл: 50мл чайного концентрата + 275мл кипятка + 30мл сливок 33%.'
+  },
+  {
+    drink: '🍵 Qazaq Tea',
+    q: 'Qazaq Tea 360мл: сколько сливок 33%?',
+    options: ['20мл', '25мл', '30мл', '40мл'],
+    correct: 2,
+    explanation: 'Qazaq Tea 360мл: 50мл чайного концентрата + 275мл кипятка + 30мл сливок 33%.'
+  },
+  // ── ICE DRINKS ──
+  {
+    drink: '🧊 Ice Latte',
+    q: 'Ice Latte 450мл: сколько льда?',
+    options: ['80г', '100г', '120г', '150г'],
+    correct: 2,
+    explanation: 'Ice Latte 450мл: 120г льда + 45мл лунго + 250мл молока 3,2% + 3 эссенции + 3 нажатия сиропа.'
+  },
+  {
+    drink: '🧊 Ice Latte',
+    q: 'Ice Latte 450мл: сколько молока 3,2%?',
+    options: ['200мл', '230мл', '250мл', '280мл'],
+    correct: 2,
+    explanation: 'Ice Latte 450мл: 120г льда + 45мл лунго + 250мл молока 3,2%.'
+  },
+  {
+    drink: '🧊 Айс Раф Туран',
+    q: 'Айс Раф Туран 450мл: сколько льда?',
+    options: ['120г', '150г', '190г', '200г'],
+    correct: 2,
+    explanation: 'Айс Раф Туран 450мл: 45мл лунго + 220мл молока + 15г эссенции + 190г льда + 30г сырной пенки.'
+  },
+  {
+    drink: '🍑 Ice Spanish Персик',
+    q: 'Ice Spanish Персик 450мл: сколько лунго?',
+    options: ['30мл', '45мл', '60мл', '90мл'],
+    correct: 1,
+    explanation: 'Ice Spanish Персик 450мл: 120г льда + 250мл молока + 15г эссенции + 45мл лунго.'
+  },
+  // ── MILKSHAKE ──
+  {
+    drink: '🍦 Молочный коктейль',
+    q: 'Молочный коктейль Ванильный 450мл: сколько льда?',
+    options: ['30г', '50г', '80г', '100г'],
+    correct: 1,
+    explanation: 'Молочный коктейль Ванильный 450мл: 50г льда + 250мл молока 3,2% + 15г ванильной эссенции.'
+  },
+  {
+    drink: '🍦 Молочный коктейль',
+    q: 'Молочный коктейль Ванильный 450мл: сколько эссенции?',
+    options: ['5г', '10г', '15г', '20г'],
+    correct: 2,
+    explanation: 'Молочный коктейль Ванильный 450мл: 50г льда + 250мл молока + 15г ванильной эссенции.'
+  },
+  // ── COLD BREW ──
+  {
+    drink: '🧊 Cold Brew',
+    q: 'Cold Brew Классический 350мл: сколько заготовки Cold Brew?',
+    options: ['150мл', '200мл', '250мл', '300мл'],
+    correct: 2,
+    explanation: 'Cold Brew Классический 350мл: 100г льда + 250мл заготовки Cold Brew.'
+  },
+  {
+    drink: '🧊 Cold Brew',
+    q: 'Cold Brew Вишневый 350мл: сколько пюре Вишня?',
+    options: ['10г', '15г', '20г', '30г'],
+    correct: 2,
+    explanation: 'Cold Brew Вишневый 350мл: 20г пюре вишни + 100г льда + 250мл заготовки Cold Brew.'
+  },
+  // ── NITRO ──
+  {
+    drink: '⚡ Nitro Coffee',
+    q: 'Nitro Coffee Классический 350мл: сколько заготовки Nitro?',
+    options: ['150мл', '200мл', '250мл', '300мл'],
+    correct: 1,
+    explanation: 'Nitro Coffee Классический 350мл: 100г льда + 200мл заготовки Nitro.'
+  },
+  // ── MATCHA ──
+  {
+    drink: '🍵 Латте Матча Зеленая',
+    q: 'Латте Матча Зеленая 360мл: сколько зеленой матчи?',
+    options: ['1г', '2г', '3г', '5г'],
+    correct: 1,
+    explanation: 'Латте Матча Зеленая 360мл: 30мл кипятка + 280мл молока 3,2% + 2г зеленой матчи.'
+  },
+  {
+    drink: '🍵 Ice Tea Green Matcha',
+    q: 'Ice Tea Green Matcha 450мл: сколько зеленой матчи?',
+    options: ['1г', '2г', '3г', '5г'],
+    correct: 2,
+    explanation: 'Ice Tea Green Matcha 450мл: 120г льда + 250мл молока 3,2% + 3г зеленой матчи.'
+  },
+  // ── LEMONADE ──
+  {
+    drink: '🍹 Лимонад',
+    q: 'Лимонад Арбуз-Клубника 450мл: сколько газированной воды?',
+    options: ['150мл', '200мл', '250мл', '300мл'],
+    correct: 2,
+    explanation: 'Лимонад Арбуз-Клубника 450мл: 100г льда + 20мл лимонного концентрата + 20мл сиропа Арбуз + 30мл сиропа Клубника + 250мл газированной воды.'
+  },
+  {
+    drink: '🍹 Лимонад Тропический',
+    q: 'Лимонад Тропический 450мл: сколько сиропа Личи?',
+    options: ['10мл', '15мл', '20мл', '30мл'],
+    correct: 2,
+    explanation: 'Лимонад Тропический 450мл: 100г льда + 20мл лимонного концентрата + 30мл Манго-маракуйя + 20мл Личи + 250мл газированной воды.'
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+
+function startQuiz() {
+  current = 0;
+  score = 0;
+  answered = false;
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('progressArea').classList.add('visible');
+  document.getElementById('questionScreen').classList.add('visible');
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  const q = questions[current];
+  const letters = ['А', 'Б', 'В', 'Г'];
+
+  document.getElementById('drinkBadge').textContent = q.drink;
+  document.getElementById('questionText').textContent = q.q;
+
+  const optList = document.getElementById('optionsList');
+  optList.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.innerHTML = `<span class="option-letter">${letters[i]}</span>${opt}`;
+    btn.onclick = () => selectAnswer(i);
+    optList.appendChild(btn);
+  });
+
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('nextBtn').classList.remove('visible');
+
+  const pct = (current / questions.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `Вопрос ${current + 1} из ${questions.length}`;
+  document.getElementById('scoreLabel').textContent = `Счёт: ${score}`;
+
+  document.getElementById('questionScreen').classList.add('fade-in');
+  setTimeout(() => document.getElementById('questionScreen').classList.remove('fade-in'), 300);
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+
+  const q = questions[current];
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o => o.classList.add('disabled'));
+
+  const fb = document.getElementById('feedback');
+
+  if (idx === q.correct) {
+    score++;
+    opts[idx].classList.add('correct');
+    fb.className = 'feedback correct-fb';
+    fb.textContent = '✓ Верно! ' + q.explanation;
+  } else {
+    opts[idx].classList.add('wrong');
+    opts[q.correct].classList.add('correct');
+    fb.className = 'feedback wrong-fb';
+    fb.textContent = '✗ Неверно. ' + q.explanation;
+  }
+
+  document.getElementById('scoreLabel').textContent = `Счёт: ${score}`;
+
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.textContent = current < questions.length - 1 ? 'Следующий вопрос →' : 'Завершить викторину';
+  nextBtn.classList.add('visible');
+}
+
+function nextQuestion() {
+  current++;
+  if (current < questions.length) {
+    showQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  document.getElementById('progressArea').classList.remove('visible');
+  document.getElementById('questionScreen').classList.remove('visible');
+
+  const result = document.getElementById('resultScreen');
+  result.classList.add('visible', 'fade-in');
+
+  const pct = Math.round((score / questions.length) * 100);
+  document.getElementById('scoreCircle').style.setProperty('--pct', `${pct}%`);
+  document.getElementById('scoreNumber').textContent = `${score}/${questions.length}`;
+  document.getElementById('correctCount').textContent = score;
+  document.getElementById('wrongCount').textContent = questions.length - score;
+
+  let emoji, title, subtitle;
+  if (pct === 100) {
+    emoji = '🏆'; title = 'Идеальный результат!'; subtitle = 'Вы знаете тех. карты на отлично!';
+  } else if (pct >= 80) {
+    emoji = '⭐'; title = 'Отличная работа!'; subtitle = 'Совсем немного до идеала!';
+  } else if (pct >= 60) {
+    emoji = '👍'; title = 'Хороший результат'; subtitle = 'Стоит повторить некоторые тех. карты.';
+  } else if (pct >= 40) {
+    emoji = '📖'; title = 'Нужно повторить'; subtitle = 'Изучи тех. карты ещё раз.';
+  } else {
+    emoji = '☕'; title = 'Начни с тех. карт'; subtitle = 'Не переживай — главное практика!';
+  }
+
+  document.getElementById('resultEmoji').textContent = emoji;
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultSubtitle').textContent = subtitle;
+}
+
+function restartQuiz() {
+  document.getElementById('resultScreen').classList.remove('visible');
+  current = 0;
+  score = 0;
+  answered = false;
+  document.getElementById('progressArea').classList.add('visible');
+  document.getElementById('questionScreen').classList.add('visible');
+  showQuestion();
+}
+</script>
+</body>
+</html>
